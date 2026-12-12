@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { getProducts } from '../data/products'
+import getProducts from '../services/getProducts'
 import categories, { getCategoryName } from '../data/categories'
 import NotFound from '../pages/NotFound'
 import ItemList from './ItemList'
@@ -10,16 +10,21 @@ function ItemListContainer({ greeting }) {
   const { id: categoryId } = useParams()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     let ignore = false
 
     const loadProducts = async () => {
       setLoading(true)
-      const data = await getProducts(categoryId)
-      if (!ignore) {
-        setItems(data)
-        setLoading(false)
+      setError(null)
+      try {
+        const data = await getProducts(categoryId)
+        if (!ignore) setItems(data)
+      } catch (err) {
+        if (!ignore) setError(err.message)
+      } finally {
+        if (!ignore) setLoading(false)
       }
     }
 
@@ -41,7 +46,8 @@ function ItemListContainer({ greeting }) {
     <main className="item-list-container">
       <h2>{title}</h2>
       {loading && <p className="loading">Cargando productos...</p>}
-      {!loading && items.length === 0 && <p className="loading">No hay productos en esta categoría.</p>}
+      {!loading && error && <p className="loading">No se pudieron cargar los productos: {error}</p>}
+      {!loading && !error && items.length === 0 && <p className="loading">No hay productos en esta categoría.</p>}
       {!loading && items.length > 0 && <ItemList products={items} />}
     </main>
   )

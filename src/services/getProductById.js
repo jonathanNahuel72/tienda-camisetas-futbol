@@ -1,17 +1,15 @@
-import products from '../data/products'
+import { doc, getDoc } from 'firebase/firestore'
+import { db } from '../firebase/config'
 
-const getProductById = (productId) => {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      const product = products.find((item) => item.id === productId)
+// Trae un producto de Firestore por su id.
+const getProductById = async (productId) => {
+  const snapshot = await getDoc(doc(db, 'products', productId))
 
-      if (product) {
-        resolve(product)
-      } else {
-        reject(new Error(`No existe un producto con el id "${productId}"`))
-      }
-    }, 1500)
-  })
+  if (!snapshot.exists()) {
+    throw new Error(`No existe un producto con el id "${productId}"`)
+  }
+
+  return { id: snapshot.id, ...snapshot.data() }
 }
 
 export default getProductById

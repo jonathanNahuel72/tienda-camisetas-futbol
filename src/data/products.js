@@ -97,15 +97,4 @@ const products = [
   },
 ]
 
-export const getProducts = (categoryId) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const result = categoryId
-        ? products.filter((product) => product.category === categoryId)
-        : products
-      resolve(result)
-    }, 2000)
-  })
-}
-
 export default products

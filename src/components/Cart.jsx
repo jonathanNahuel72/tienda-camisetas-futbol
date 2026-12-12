@@ -42,8 +42,11 @@ function Cart() {
         <button type="button" className="cart-button cart-button-secondary" onClick={clearCart}>
           Vaciar carrito
         </button>
-        <Link to="/" className="cart-button">
+        <Link to="/" className="cart-button cart-button-secondary">
           Seguir comprando
+        </Link>
+        <Link to="/checkout" className="cart-button">
+          Finalizar compra
         </Link>
       </div>
     </section>
