@@ -1,13 +1,15 @@
+import { Link } from 'react-router-dom'
+import useCart from '../hooks/useCart'
 import './CartWidget.css'
 
 function CartWidget() {
-  const cantidad = 3 // número fijo por ahora; más adelante vendrá del carrito real
+  const { totalQuantity } = useCart()
 
   return (
-    <button className="cart-widget" type="button" aria-label={`Carrito con ${cantidad} productos`}>
+    <Link to="/cart" className="cart-widget" aria-label={`Carrito con ${totalQuantity} productos`}>
       <span className="cart-icon">🛒</span>
-      <span className="cart-count">{cantidad}</span>
-    </button>
+      {totalQuantity > 0 && <span className="cart-count">{totalQuantity}</span>}
+    </Link>
   )
 }
 

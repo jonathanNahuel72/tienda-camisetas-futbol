@@ -81,3 +81,25 @@
   color: #1d7a55;
   font-weight: 600;
 }
+
+.item-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.item-detail-link {
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  background-color: #1d7a55;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.item-detail-link-secondary {
+  border: 1px solid #1d7a55;
+  background-color: #ffffff;
+  color: #1d7a55;
+}
