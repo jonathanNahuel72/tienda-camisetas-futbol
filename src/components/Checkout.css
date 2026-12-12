@@ -1,0 +1,36 @@
+.checkout-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 420px;
+}
+
+.checkout-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.checkout-form input {
+  padding: 0.6rem;
+  border: 1px solid #c9d3cf;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.checkout-error {
+  margin: 0;
+  color: #c0392b;
+  font-weight: 600;
+}
+
+.checkout-done {
+  text-align: center;
+}
+
+.checkout-order-id {
+  font-family: monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
