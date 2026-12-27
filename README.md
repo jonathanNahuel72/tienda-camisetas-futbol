@@ -1,50 +1,14 @@
 # Camisetas Store
 
-E-commerce de camisetas de fútbol desarrollado como proyecto final del curso de React JS en Coderhouse. En esta etapa tiene navegación completa con React Router: catálogo, filtro por categoría, detalle de producto y página 404; en las próximas entregas se suman el catálogo de productos, las rutas, el carrito de compras, el checkout y la conexión con Firebase.
+E-commerce de camisetas de fútbol hecho con React como proyecto final del curso de React JS de Coderhouse. Permite ver el catálogo, filtrar por categoría, ver el detalle de cada camiseta, armar un carrito, registrarse o iniciar sesión y finalizar la compra. Los productos y las órdenes se guardan en Firebase.
 
 ## Tecnologías
 
-- React 19
-- Vite
+- React 19 + Vite
 - React Router (`react-router-dom`)
-- JavaScript
-- Git y GitHub
-
-## Componentes
-
-- **Navbar** (`src/components/Navbar.jsx`): barra de navegación fija arriba con el nombre de la tienda, las categorías de productos (Selecciones, Clubes argentinos, Clubes europeos y Retro) generadas con `.map()` y el `CartWidget`.
-- **Footer** (`src/components/Footer.jsx`): pie de página que se muestra en todas las rutas.
-- **CartWidget** (`src/components/CartWidget.jsx`): ícono de carrito con la cantidad de productos (por ahora fija en 3).
-- **ItemListContainer** (`src/components/ItemListContainer.jsx`): recibe la prop `greeting`, pide los productos con `getProducts(categoryId)` dentro de un `useEffect` (al montar el componente y cada vez que cambia la categoría de la URL) y los guarda en el estado `items`. Mientras espera muestra "Cargando productos...". No hace el `.map()`: le pasa los productos a `ItemList`.
-- **ItemList** (`src/components/ItemList.jsx`): recibe los productos por props y los recorre con `.map()`, renderizando un `Item` por producto con `key={product.id}`.
-- **Item** (`src/components/Item.jsx`): solo presentación; muestra la card resumida de un producto (imagen, nombre, categoría y precio).
-- **ItemDetailContainer** (`src/components/ItemDetailContainer.jsx`): toma el id del producto de la URL, ejecuta `getProductById` dentro de un `useEffect`, guarda el producto en estado, muestra "Cargando..." mientras espera (o un mensaje si el producto no existe) y le pasa el producto a `ItemDetail` por props.
-- **ItemDetail** (`src/components/ItemDetail.jsx`): solo presentación; muestra el detalle completo en dos columnas (imagen e información: nombre, categoría, precio, descripción, temporada, talles y stock) y reutiliza `ItemCount` pasándole el stock del producto.
-- **ItemCount** (`src/components/ItemCount.jsx`): contador con `useState`. Recibe el `stock` del producto por props, no deja superar el stock ni bajar de 1 y, si el stock es 0, muestra "Sin stock disponible".
-
-## Navegación
-
-| Ruta | Qué muestra |
-|---|---|
-| `/` | Todo el catálogo (`ItemListContainer` con el mensaje de bienvenida) |
-| `/category/:id` | Los productos de una categoría, por ejemplo `/category/retro` |
-| `/item/:id` | El detalle de un producto, por ejemplo `/item/argentina-retro-1986` |
-| `*` | Página 404 (`NotFound`) para cualquier ruta que no exista |
-
-- `BrowserRouter` envuelve la app en `App.jsx`.
-- Las rutas están anidadas dentro de `Layout` (`src/layouts/Layout.jsx`), que muestra siempre la `Navbar` y el `Footer` y renderiza la página actual con `<Outlet />`.
-- La `Navbar` usa `<NavLink>` para las categorías (la activa se resalta) y `<Link>` para volver al inicio. Cada card tiene un `<Link>` a `/item/:id`. No se usan etiquetas `<a>`, así que la página nunca se recarga.
-- `ItemListContainer` lee la categoría con `useParams` y la incluye en el array de dependencias del `useEffect`, así el listado se vuelve a cargar y filtrar cada vez que cambia la URL. Es el mismo componente para el inicio y para todas las categorías.
-- `ItemDetailContainer` lee el id del producto con `useParams` y se lo pasa a `getProductById`.
-- Si la categoría o el producto no existen, se muestra un mensaje de error o la página 404.
-
-## Datos simulados
-
-`src/data/products.js` contiene un array de 8 camisetas (`id`, `title`, `category`, `description`, `price`, `stock`, `image`, `season`, `sizes`) y la función `getProducts(categoryId)`, que devuelve una `Promise` resuelta con `setTimeout` a los 2 segundos para simular una API. Si recibe una categoría, devuelve solo esos productos. Las imágenes son ilustraciones propias en `public/images`.
-
-`src/services/getProductById.js` recibe un `id`, busca el producto en el array con `.find()` y devuelve una `Promise`: se resuelve con el producto o se rechaza si no existe ninguno con ese id.
-
-`src/data/categories.js` centraliza las categorías que usan la `Navbar` y las cards.
+- Firebase: Cloud Firestore y Firebase Authentication (email y contraseña)
+- Context API (carrito y sesión)
+- Vercel (despliegue)
 
 ## Instalación y ejecución
 
@@ -52,19 +16,16 @@ E-commerce de camisetas de fútbol desarrollado como proyecto final del curso de
 
    ```bash
    git clone https://github.com/jonathanNahuel72/tienda-camisetas-futbol.git
-   ```
-
-2. Entrar a la carpeta del proyecto:
-
-   ```bash
    cd tienda-camisetas-futbol
    ```
 
-3. Instalar las dependencias:
+2. Instalar las dependencias:
 
    ```bash
    npm install
    ```
+
+3. Crear un archivo `.env` en la raíz copiando `.env.example` y completando los datos del proyecto de Firebase.
 
 4. Ejecutar en modo desarrollo:
 
@@ -72,4 +33,106 @@ E-commerce de camisetas de fútbol desarrollado como proyecto final del curso de
    npm run dev
    ```
 
-5. Abrir en el navegador la dirección que muestra la terminal (por defecto `http://localhost:5173`).
+5. Abrir la dirección que muestra la terminal (por defecto `http://localhost:5173`).
+
+## Variables de entorno
+
+El archivo `.env` no se sube al repositorio (está en `.gitignore`). En Vercel se cargan en *Settings → Environment Variables*.
+
+```
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_STORAGE_BUCKET
+VITE_FIREBASE_MESSAGING_SENDER_ID
+VITE_FIREBASE_APP_ID
+```
+
+## Rutas
+
+| Ruta | Qué muestra |
+|---|---|
+| `/` | Catálogo completo |
+| `/category/:id` | Productos de una categoría (`selecciones`, `clubes-argentinos`, `clubes-europeos`, `retro`) |
+| `/item/:id` | Detalle de un producto |
+| `/cart` | Carrito |
+| `/checkout` | Finalizar compra (pide iniciar sesión) |
+| `/login` | Iniciar sesión |
+| `/register` | Crear cuenta |
+| `*` | Página 404 |
+
+`vercel.json` redirige todas las rutas a `index.html` para que funcionen al recargar la página en producción.
+
+## Estructura
+
+```
+src/
+  firebase/config.js        inicializa Firebase y exporta db y auth
+  context/                  CartContext + CartProvider, AuthContext + AuthProvider
+  hooks/                    useCart, useAuth
+  services/                 getProducts, getProductById, createOrder (toda la lógica de Firestore)
+  components/               Navbar, CartWidget, UserMenu, ItemListContainer, ItemList, Item,
+                            ItemDetailContainer, ItemDetail, ItemCount, Cart, CartItem, Checkout, AuthForm
+  pages/                    Login, Register, NotFound
+  layouts/Layout.jsx        Navbar + página actual + Footer
+```
+
+## Autenticación
+
+- `AuthProvider` usa `onAuthStateChanged` para saber si hay un usuario y mantener la sesión al recargar. Expone `user`, `loading`, `register`, `login` y `logout`.
+- Con sesión iniciada, la barra muestra el email y el botón **Salir**.
+- Los errores de registro e inicio de sesión se muestran con mensajes claros.
+
+## Checkout
+
+- Usa renderizado condicional: si no hay sesión muestra el formulario de inicio de sesión (sin perder el carrito); si hay sesión muestra el formulario de compra.
+- Si el carrito está vacío, redirige a `/cart`.
+- Datos obligatorios: nombre y apellido, teléfono, dirección y ciudad. Hay un campo opcional de información adicional.
+- Al confirmar se verifica sesión, carrito y stock, se crea la orden con `addDoc`, se descuenta el stock y se muestra el ID de la orden. El carrito se vacía solo si la orden se guardó bien.
+
+## Colecciones de Firestore
+
+### `products`
+
+El ID del documento es el que se usa en la ruta `/item/:id`. Ejemplo (`docs/products.example.json` tiene los 8 productos):
+
+```json
+{
+  "title": "Camiseta Argentina Titular 2026",
+  "category": "selecciones",
+  "description": "La clásica albiceleste a bastones celestes y blancos...",
+  "price": 85000,
+  "stock": 12,
+  "image": "/images/argentina-titular.svg",
+  "season": "2026",
+  "sizes": ["S", "M", "L", "XL"]
+}
+```
+
+### `orders`
+
+```json
+{
+  "userId": "uid del usuario",
+  "userEmail": "cliente@mail.com",
+  "buyer": {
+    "name": "Juan Pérez",
+    "phone": "1122334455",
+    "address": "Calle 123",
+    "city": "Ezeiza",
+    "notes": "Timbre 2"
+  },
+  "items": [
+    { "id": "argentina-titular-2026", "title": "Camiseta Argentina Titular 2026", "price": 85000, "quantity": 1 }
+  ],
+  "total": 85000,
+  "date": "serverTimestamp()"
+}
+```
+
+## Reglas de seguridad
+
+Están en `firestore.rules` y se publican en la consola de Firebase (*Firestore → Reglas*):
+
+- `products`: lectura pública; un usuario logueado solo puede descontar el stock.
+- `orders`: solo un usuario logueado puede crear una orden y siempre a su propio nombre (`userId`).
