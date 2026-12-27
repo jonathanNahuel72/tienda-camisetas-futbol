@@ -1,55 +1,72 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import useAuth from '../hooks/useAuth'
 import useCart from '../hooks/useCart'
 import createOrder from '../services/createOrder'
 import formatPrice from '../utils/formatPrice'
+import AuthForm from './AuthForm'
 import './Checkout.css'
 
-const initialForm = { name: '', phone: '', email: '', emailConfirm: '' }
+const initialForm = { name: '', phone: '', address: '', city: '', notes: '' }
 
 function Checkout() {
-  const { cart, totalPrice, clearCart } = useCart()
+  const { user, loading: authLoading, login } = useAuth()
+  const { cart, totalPrice, totalQuantity, clearCart } = useCart()
   const [form, setForm] = useState(initialForm)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [sending, setSending] = useState(false)
   const [orderId, setOrderId] = useState(null)
 
   const handleChange = (event) => {
     setForm({ ...form, [event.target.name]: event.target.value })
   }
 
+  const validate = () => {
+    if (!form.name.trim() || !form.phone.trim() || !form.address.trim() || !form.city.trim()) {
+      return 'Completá nombre, teléfono, dirección y ciudad.'
+    }
+    if (!/^[0-9+\-\s]{6,20}$/.test(form.phone.trim())) {
+      return 'El teléfono solo puede tener números (mínimo 6).'
+    }
+    return ''
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
 
-    if (!form.name.trim() || !form.phone.trim() || !form.email.trim()) {
-      setError('Completá todos los campos.')
+    const formError = validate()
+    if (formError) {
+      setError(formError)
       return
     }
 
-    if (form.email !== form.emailConfirm) {
-      setError('Los emails no coinciden.')
-      return
-    }
-
-    setLoading(true)
+    setSending(true)
     try {
-      const buyer = { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim() }
-      const id = await createOrder(buyer, cart, totalPrice)
+      const buyer = {
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        address: form.address.trim(),
+        city: form.city.trim(),
+        notes: form.notes.trim(),
+      }
+      const id = await createOrder({ user, buyer, cart, total: totalPrice })
       setOrderId(id)
-      clearCart()
+      clearCart() // solo se vacía si la orden se guardó bien
     } catch (err) {
-      setError(err.message)
+      setError(err.message || 'No se pudo generar la orden. Probá de nuevo.')
     } finally {
-      setLoading(false)
+      setSending(false)
     }
   }
+
+  if (authLoading) return <p className="loading">Verificando sesión...</p>
 
   if (orderId) {
     return (
       <section className="cart checkout-done">
         <h2>¡Gracias por tu compra!</h2>
-        <p>Tu número de orden es:</p>
+        <p>Tu compra quedó registrada. Número de orden:</p>
         <p className="checkout-order-id">{orderId}</p>
         <Link to="/" className="cart-button">
           Volver a la tienda
@@ -58,13 +75,21 @@ function Checkout() {
     )
   }
 
-  if (cart.length === 0) {
+  // Sin productos no se puede comprar: vuelve al carrito
+  if (cart.length === 0) return <Navigate to="/cart" replace />
+
+  // Sin sesión: se pide iniciar sesión acá mismo, sin perder el carrito
+  if (!user) {
     return (
-      <section className="cart cart-empty">
-        <h2>No hay productos para comprar</h2>
-        <Link to="/" className="cart-button">
-          Ver productos
-        </Link>
+      <section className="cart">
+        <p className="checkout-warning">Para finalizar la compra tenés que iniciar sesión.</p>
+        <AuthForm title="Iniciar sesión" submitText="Ingresar y continuar" onSubmit={login} />
+        <p className="auth-switch">
+          ¿No tenés cuenta?{' '}
+          <Link to="/register" state={{ from: '/checkout' }}>
+            Registrate
+          </Link>
+        </p>
       </section>
     )
   }
@@ -72,32 +97,48 @@ function Checkout() {
   return (
     <section className="cart">
       <h2>Finalizar compra</h2>
-      <p>
-        Total a pagar: <strong>{formatPrice(totalPrice)}</strong>
-      </p>
 
-      <form className="checkout-form" onSubmit={handleSubmit}>
+      <ul className="checkout-summary">
+        {cart.map((item) => (
+          <li key={item.id}>
+            <span>
+              {item.quantity} × {item.title}
+            </span>
+            <span>{formatPrice(item.price * item.quantity)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="checkout-total">
+        {totalQuantity} {totalQuantity === 1 ? 'producto' : 'productos'} · Total: <strong>{formatPrice(totalPrice)}</strong>
+      </p>
+      <p className="small-muted">Comprando como {user.email}</p>
+
+      <form className="checkout-form" onSubmit={handleSubmit} noValidate>
         <label>
-          Nombre y apellido
-          <input name="name" value={form.name} onChange={handleChange} />
+          Nombre y apellido *
+          <input name="name" value={form.name} onChange={handleChange} autoComplete="name" />
         </label>
         <label>
-          Teléfono
-          <input name="phone" type="tel" value={form.phone} onChange={handleChange} />
+          Teléfono *
+          <input name="phone" type="tel" value={form.phone} onChange={handleChange} autoComplete="tel" />
         </label>
         <label>
-          Email
-          <input name="email" type="email" value={form.email} onChange={handleChange} />
+          Dirección *
+          <input name="address" value={form.address} onChange={handleChange} autoComplete="street-address" />
         </label>
         <label>
-          Repetir email
-          <input name="emailConfirm" type="email" value={form.emailConfirm} onChange={handleChange} />
+          Ciudad *
+          <input name="city" value={form.city} onChange={handleChange} autoComplete="address-level2" />
+        </label>
+        <label>
+          Información adicional (opcional)
+          <textarea name="notes" rows="3" value={form.notes} onChange={handleChange} />
         </label>
 
         {error && <p className="checkout-error">{error}</p>}
 
-        <button type="submit" className="cart-button" disabled={loading}>
-          {loading ? 'Generando orden...' : 'Confirmar compra'}
+        <button type="submit" className="cart-button" disabled={sending}>
+          {sending ? 'Generando orden...' : 'Confirmar compra'}
         </button>
       </form>
     </section>

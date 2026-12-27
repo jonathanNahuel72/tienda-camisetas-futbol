@@ -1,17 +1,18 @@
 import { initializeApp } from 'firebase/app'
 import { getFirestore } from 'firebase/firestore'
+import { getAuth } from 'firebase/auth'
 
-// Datos de la app web de Firebase (Configuración del proyecto → Tus apps).
-// No son una contraseña: son públicos y los usa el front para conectarse.
+// Los datos de conexión salen de las variables de entorno (.env en local, Vercel en producción)
 const firebaseConfig = {
-  apiKey: 'AIzaSyAyqwtXrwDDyavb32RHmJlKr4iWKVYz43k',
-  authDomain: 'tienda-camisetas-9529c.firebaseapp.com',
-  projectId: 'tienda-camisetas-9529c',
-  storageBucket: 'tienda-camisetas-9529c.firebasestorage.app',
-  messagingSenderId: '215488054549',
-  appId: '1:215488054549:web:cc9d39474a6f13ae26d51c',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
 const app = initializeApp(firebaseConfig)
 
 export const db = getFirestore(app)
+export const auth = getAuth(app)

@@ -1,38 +1,41 @@
-import { collection, doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { addDoc, collection, doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../firebase/config'
 
-// Guarda la orden en Firestore y descuenta el stock de cada producto.
-// Devuelve el id de la orden creada.
-const createOrder = async (buyer, cart, total) => {
-  const batch = writeBatch(db)
+// Crea la orden en la colección "orders" y descuenta el stock de cada producto.
+// Devuelve el id que genera Firebase.
+const createOrder = async ({ user, buyer, cart, total }) => {
+  if (!user) throw new Error('Tenés que iniciar sesión para comprar.')
+  if (cart.length === 0) throw new Error('El carrito está vacío.')
+
+  // 1) Revisar que haya stock de todo antes de guardar nada
+  const stockActual = {}
   const sinStock = []
 
   for (const item of cart) {
-    const productRef = doc(db, 'products', item.id)
-    const snapshot = await getDoc(productRef)
-    const stockActual = snapshot.data()?.stock ?? 0
-
-    if (stockActual >= item.quantity) {
-      batch.update(productRef, { stock: stockActual - item.quantity })
-    } else {
-      sinStock.push(item.title)
-    }
+    const snapshot = await getDoc(doc(db, 'products', item.id))
+    const stock = snapshot.data()?.stock ?? 0
+    stockActual[item.id] = stock
+    if (stock < item.quantity) sinStock.push(item.title)
   }
 
   if (sinStock.length > 0) {
     throw new Error(`No hay stock suficiente de: ${sinStock.join(', ')}`)
   }
 
-  const orderRef = doc(collection(db, 'orders'))
-
-  batch.set(orderRef, {
+  // 2) Guardar la orden asociada al usuario
+  const orderRef = await addDoc(collection(db, 'orders'), {
+    userId: user.uid,
+    userEmail: user.email,
     buyer,
     items: cart.map(({ id, title, price, quantity }) => ({ id, title, price, quantity })),
     total,
     date: serverTimestamp(),
   })
 
-  await batch.commit()
+  // 3) Descontar el stock vendido
+  await Promise.all(
+    cart.map((item) => updateDoc(doc(db, 'products', item.id), { stock: stockActual[item.id] - item.quantity })),
+  )
 
   return orderRef.id
 }
